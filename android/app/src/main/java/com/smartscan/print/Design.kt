@@ -605,7 +605,9 @@ fun SettingsScreen(vm: AppViewModel) {
                 }
             }
         }
-        Muted("Version 1.3.0", 12)
+        val vctx = androidx.compose.ui.platform.LocalContext.current
+        val vname = remember { runCatching { vctx.packageManager.getPackageInfo(vctx.packageName, 0).versionName }.getOrNull() ?: "" }
+        Muted("Version $vname", 12)
     }
 
     if (confirm) {
