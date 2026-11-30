@@ -547,13 +547,19 @@ SS_API SSPage* ss_process_q(const uint8_t* data, int len, int mode, int crop, in
         }
         // Automatic clean-up of what surrounds the page is skipped when the user chose the crop:
         // everything inside their rectangle is kept, including ruled lines and borders.
-        cv::Mat pm = manual ? cv::Mat() : paperMask(doc);
+        cv::Mat pm = paperMask(doc);
+        if (manual && !pm.empty()) {
+            // The user's rectangle is kept, but table that clearly lies outside the sheet (tilted page,
+            // generous corners) is whitened. The mask is grown so text near the sheet edge is never touched.
+            int gk = std::max(5, static_cast<int>(0.03 * std::max(pm.cols, pm.rows)) | 1);
+            cv::dilate(pm, pm, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(gk, gk)));
+        }
         if (!pm.empty()) {
             cv::Mat outside;
             cv::compare(pm, 0, outside, cv::CMP_EQ);
             page->img.setTo(cv::Scalar::all(255), outside);
         }
-        if (!manual && (use == SS_MODE_BW || use == SS_MODE_SAVER)) cleanEdgeNoise(page->img);
+        if (use == SS_MODE_BW || use == SS_MODE_SAVER) cleanEdgeNoise(page->img);
         return page;
     } catch (...) {
         return nullptr;
